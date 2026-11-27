@@ -65,10 +65,35 @@ ros2 pkg executables neupan_cpp
 python3 "$NEUPAN_ROOT/NeuPAN/tools/export_dune_weights.py" \
   "$NEUPAN_ROOT/NeuPAN/models/burger/model_500.pth" \
   "$NEUPAN_CPP_WORK/burger.bin" \
-  "$NEUPAN_ROOT/NeuPANCPP/config/burger.yaml"
+  "$NEUPAN_ROOT/NeuPAN/models/burger/training_config.yaml"
 ```
 
 训练权重路径可以改为你自己训练出的 `model_500.pth`。同一份车体几何应贯穿训练、导出和运行。`config/burger.yaml` 的矩形为 `0.22 × 0.20 m`，参考速度为 `0.15 m/s`。导出的 `.bin` 含训练几何，加载时会校验边系数与当前配置。改变外形后要按新几何重新训练和导出。
+
+## 使用新训练的权重部署
+
+训练入口和参数位于 Python 工程，默认执行后会同时得到 `.pth` 和 `.bin`：
+
+```bash
+cd /home/ros/lib/NeuPANWS/NeuPAN
+python3 tools/train_dune.py --config config/dune_burger.yaml
+```
+
+默认输出为 `~/neupan_burger_ws/training/burger/`。已有模型的导出命令可用于历史 checkpoint，训练脚本本身会自动导出最终模型。
+
+加载新生成的 C++ 权重时使用对应运行配置：
+
+```bash
+source /opt/ros/humble/setup.bash
+source "$HOME/neupan_burger_ws/cpp/install/setup.bash"
+
+ros2 launch neupan_cpp neupan.launch.py \
+  dune_checkpoint:="$HOME/neupan_burger_ws/training/burger/burger.bin" \
+  config_file:="$HOME/neupan_burger_ws/training/burger/training_config.yaml" \
+  use_sim_time:=true rviz:=true
+```
+
+这里的 `training_config.yaml` 保存完整的车体和规划器配置；`run_config.yaml` 保存训练入口参数。更换机器人时，先准备包含 `robot` 段的规划器 YAML，并让训练配置的 `robot_config` 指向该文件。部署时确认规划器 YAML 中的运动学、速度和优化参数适用于机器人。实机设置 `use_sim_time:=false`。完整参数解释见 [训练配置](../NeuPAN/config/dune_burger.yaml) 和 [工作空间 README](../README.md)。
 
 独立构建核心库可以关闭 ROS 适配。CMake 目标是 `neupan_cpp::planner`，入口见 [planner.h](include/planner.h)。障碍点与路径坐标需和传入位姿处在同一平面坐标系。规划器的参考路径进度和热启动属于单个实例，由调用方串行更新。
 

@@ -118,51 +118,32 @@ YAML
 
 ## 3. 用配置里的外形训练 DUNE
 
-NeuPAN 把矩形的四条边转换为 `Gx ≤ h`。本例在车体坐标系内均匀采样 10,000 个二维点，采样区域为 `[-3.5, 3.5] m × [-3.5, 3.5] m`。训练程序用 ECOS 根据该外形生成距离相关的监督信号，在 CPU 上训练 500 轮。
+训练和导出由 `NeuPAN/tools/train_dune.py` 执行，参数位于 `NeuPAN/config/dune_burger.yaml`。默认的 `robot_config` 指向已归档的 Burger 车体配置，矩形为 `0.22 × 0.20 m`。如果第 2 节修改了机器人外形，请同时把训练 YAML 的 `robot_config` 指向修改后的 `burger.yaml`。
 
 ```bash
 source "$HOME/neupan_burger_ws/quickstart/env.bash"
-cd "$NEUPAN_WORK"
-mkdir -p weights
 
-(
-  set -o pipefail
-  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 - <<'PY' | tee train.log
-import numpy as np
-import torch
-import yaml
-from neupan.blocks import DUNETrain, ObsPointNet
-from neupan.configuration import np_to_tensor
-from neupan.robot import robot
-
-np.random.seed(42)
-torch.manual_seed(42)
-
-with open("burger.yaml", encoding="utf-8") as stream:
-    config = yaml.safe_load(stream)
-
-burger = robot(**config["robot"])
-trainer = DUNETrain(
-    ObsPointNet(2, len(burger.G)),
-    np_to_tensor(burger.G),
-    np_to_tensor(burger.h),
-    "weights",
-)
-trainer.start(
-    data_size=10_000,
-    data_range=[-3.5, -3.5, 3.5, 3.5],
-    batch_size=256,
-    epoch=500,
-    valid_freq=100,
-    save_freq=100,
-)
-PY
-) && \
-  test -s "$NEUPAN_WORK/weights/model_500.pth" && \
-  sha256sum "$NEUPAN_WORK/burger.yaml" "$NEUPAN_WORK/weights/model_500.pth"
+python3 "$NEUPAN_ROOT/NeuPAN/tools/train_dune.py" \
+  --config "$NEUPAN_ROOT/NeuPAN/config/dune_burger.yaml" \
+  --output-dir "$NEUPAN_WORK/weights"
 ```
 
-训练完成后，`weights/model_500.pth` 可直接交给 Python 节点。车体长度、宽度或凸多边形顶点发生变化时，修改 `robot` 配置并重新训练。Python 节点依赖你把训练时的 YAML 和权重成对使用，同边数的旧权重也可能通过网络维度检查。
+YAML 的 `training` 段控制采样范围、样本数、轮数和学习率。默认使用 10,000 个样本和 500 轮训练，完成后自动生成 `weights/model_500.pth` 与 `weights/burger.bin`。车体配置和训练参数随输出保存，导出使用此次车体快照。若输出目录已有训练产物，换一个新的 `--output-dir`。
+
+每次运行可重复使用同一个脚本。路径解析、采样、线程数和保存策略集中在 YAML 中：
+
+| 字段 | 默认值 |
+| --- | --- |
+| `robot_config` | 指向 Burger 车体与规划器配置 |
+| `output_dir` | `~/neupan_burger_ws/training/burger`，上述命令用 `--output-dir` 覆盖 |
+| `seed`、`num_threads` | `42`、`1` |
+| `training.data_size` | `10000`，取 5 的倍数 |
+| `training.epoch`、`training.save_freq` | `500`、`100` |
+| `export.filename` | `burger.bin` |
+
+YAML 相对路径以 YAML 所在目录为基准。更换轮数后同步更新下面启动命令的 checkpoint 文件名。`weights/training_config.yaml` 保存车体和规划器配置，`weights/run_config.yaml` 保存训练参数快照。
+
+Python 节点使用 `weights/model_500.pth`，C++ 使用对应的 `weights/burger.bin`。车体外形变化后，更新配置并重新执行该脚本。Python 节点使用的车体几何应与快照一致。
 
 ## 4. 构建 Python ROS 2 包和独立 A*
 

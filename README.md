@@ -10,7 +10,9 @@ NeuPANWS/
 ├── NeuPAN/                     # Python 原版、仿真示例、训练与导出工具
 │   ├── neupan/
 │   ├── example/
+│   ├── config/dune_burger.yaml # 训练参数与输出目录
 │   ├── tools/
+│   │   ├── train_dune.py        # YAML 驱动训练并导出
 │   │   ├── export_dune_weights.py
 │   │   └── nptf.py
 │   └── models/burger/           # 已训练的 Burger .pth、几何配置与训练记录
@@ -79,42 +81,55 @@ ros2 pkg executables neupan_python_ros
 
 Burger 采用以 `base_footprint` 为原点的 `0.22 × 0.20 m` 矩形近似。训练用 `NeuPAN/models/burger/training_config.yaml`，Python ROS 使用 `neupan_python_ros/config/burger.yaml`，C++ 使用 `NeuPANCPP/config/burger.yaml`。三处的 `robot` 外形需一致。速度与优化参数可按用途调整。
 
-更换机器人时，先复制配置到独立车型目录，再编辑矩形尺寸或凸多边形 `vertices`。以下命令以 Burger 为例在新的训练输出目录训练 500 轮，既有发布权重位于源码目录中。
+训练入口为 [train_dune.py](NeuPAN/tools/train_dune.py)，参数集中在 [dune_burger.yaml](NeuPAN/config/dune_burger.yaml)。默认读取 Burger 的车体配置，在 CPU 上采样 10,000 个点并训练 500 轮，完成后自动导出 C++ 使用的 `.bin`。
 
 ```bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
-export TRAIN_OUTPUT="$HOME/neupan_burger_ws/training/burger"
-mkdir -p "$TRAIN_OUTPUT"
-cd "$TRAIN_OUTPUT"
-cp "$NEUPAN_ROOT/NeuPAN/models/burger/training_config.yaml" training_config.yaml
+cd /home/ros/lib/NeuPANWS/NeuPAN
+python3 tools/train_dune.py
+```
 
-OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 - <<'PY'
-import numpy as np
-import torch
-import yaml
-from neupan.blocks import DUNETrain, ObsPointNet
-from neupan.configuration import np_to_tensor
-from neupan.robot import robot
+可以显式选择 YAML 和输出目录：
 
-np.random.seed(42)
-torch.manual_seed(42)
-with open("training_config.yaml") as stream:
-    footprint = robot(**yaml.safe_load(stream)["robot"])
-trainer = DUNETrain(
-    ObsPointNet(2, len(footprint.G)),
-    np_to_tensor(footprint.G),
-    np_to_tensor(footprint.h),
-    ".",
-)
-trainer.start(
-    data_size=10000, data_range=[-3.5, -3.5, 3.5, 3.5],
-    batch_size=256, epoch=500, valid_freq=100, save_freq=100,
-)
-PY
+```bash
+python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/train_dune.py \
+  --config /home/ros/lib/NeuPANWS/NeuPAN/config/dune_burger.yaml \
+  --output-dir "$HOME/neupan_burger_ws/training/burger_run2"
+```
 
-python3 "$NEUPAN_ROOT/NeuPAN/tools/export_dune_weights.py" \
-  "$TRAIN_OUTPUT/model_500.pth" "$TRAIN_OUTPUT/burger.bin" \
-  "$TRAIN_OUTPUT/training_config.yaml"
+| YAML 参数 | 用途 |
+| --- | --- |
+| `robot_config` | 含 `robot` 段的车体 YAML，默认读取 `models/burger/training_config.yaml` |
+| `output_dir` | 默认输出目录 `~/neupan_burger_ws/training/burger` |
+| `seed`、`num_threads` | 随机种子和 CPU 线程数 |
+| `training` | 样本数、采样范围、批大小、轮数、保存频率与学习率 |
+| `export.filename` | C++ 权重文件名，默认 `burger.bin` |
+
+YAML 中的相对路径以该 YAML 的目录为基准。命令行 `--output-dir` 中的相对路径以执行目录为基准。已存在且包含文件的输出目录会提前报错，重复实验可以用新的 `--output-dir`。
+
+输出包含 `model_500.pth`、`burger.bin`、车体配置快照 `training_config.yaml`、参数快照 `run_config.yaml` 和训练结果记录。导出自动使用本次保存的车体快照。
+
+默认输出目录示意如下：
+
+```text
+~/neupan_burger_ws/training/burger/
+├── model_500.pth           # 最终 Python 模型
+├── burger.bin              # 对应的 C++ 模型
+├── training_config.yaml    # 车体与规划器配置快照
+├── run_config.yaml         # 训练入口配置快照
+├── results.txt             # 训练损失记录
+├── train_dict.pkl          # 上游训练器记录
+└── model_*.pth             # 按 save_freq 保存的中间 checkpoint
+```
+
+修改 `training.epoch` 会改变最终 Python 模型文件名，例如 1000 轮对应 `model_1000.pth`。`training.data_size` 取 5 的倍数，以满足原训练器的 80/20 数据划分。
+
+更换机器人时，复制训练 YAML，修改 `robot_config` 指向新车体配置，并设置新的输出目录。完整流程仍由同一个脚本执行。已有模型需要单独导出时，可运行：
+
+```bash
+python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/export_dune_weights.py \
+  "$HOME/neupan_burger_ws/training/burger/model_500.pth" \
+  "$HOME/neupan_burger_ws/training/burger/burger.bin" \
+  "$HOME/neupan_burger_ws/training/burger/training_config.yaml"
 ```
 
 DUNE 学习车体几何相关的系数。修改外形后应重新训练。导出器从传入 YAML 写入训练几何，必须传入实际训练配置。C++ 加载时比较 `G、h`，能拒绝与运行配置不匹配的模型。Python `.pth` 和 C++ `.bin` 应与该车型 YAML 一起交付。

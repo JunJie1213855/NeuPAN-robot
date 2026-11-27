@@ -243,6 +243,42 @@ Since there are quite a lot of parameters setting for the Neupan planner, we pro
 
 ### DUNE Model Training
 
+
+The local training entry point reads [config/dune_burger.yaml](config/dune_burger.yaml).
+Run it from the Python project directory:
+
+```bash
+cd /home/ros/lib/NeuPANWS/NeuPAN
+python3 tools/train_dune.py
+```
+
+The YAML selects the robot geometry through `robot_config`, sets the training
+parameters under `training`, and controls `output_dir`, `seed`, `num_threads`,
+and `export.filename`. Paths in the YAML resolve relative to the YAML file.
+The default CPU run uses 10,000 samples and 500 epochs.
+
+To select another configuration or run directory:
+
+```bash
+python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/train_dune.py \
+  --config /home/ros/lib/NeuPANWS/NeuPAN/config/dune_burger.yaml \
+  --output-dir "$HOME/neupan_burger_ws/training/burger_run2"
+```
+
+The output includes `model_500.pth`, `burger.bin`, a robot configuration snapshot
+`training_config.yaml`, a run configuration snapshot `run_config.yaml`, and the
+upstream training records. The script saves the final epoch even when it falls
+between checkpoint intervals, then exports it using the saved geometry snapshot.
+An existing output directory containing files causes an early error. Use a new
+`--output-dir` for another run.
+
+Copy the training YAML and point `robot_config` at your own robot configuration
+when changing the footprint. The local entry point uses the `training` mapping.
+The original upstream examples below use their own `train` mapping.
+See the [workspace README](../README.md) for Python ROS 2 validation and C++
+deployment with the resulting weights.
+
+
 To train a DUNE model for your own robot with a specific convex geometry, you can refer to the [example/dune_train](https://github.com/hanruihua/NeuPAN/tree/main/example/dune_train) folder. Specifically, the convex geometry is defined in the `robot` section by the `vertices` (or `length` and `width` for rectangle) when the robot is in the initial state (coordinate origin). The training parameters can be adjusted in the `train` section.
 
 > [!NOTE]
