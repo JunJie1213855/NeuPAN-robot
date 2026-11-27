@@ -47,24 +47,16 @@ DUNE 的四种算子是 `Linear`、`LayerNorm`、`Tanh` 和 `ReLU`。输入是�
 
 在 WSL Ubuntu 22.04 的 Bash 中运行。当前环境使用系统已装的 Eigen 3.4、Abseil、yaml-cpp、OSQP 和 OsqpEigen 0.8.1。OsqpEigen 需要带 CMake 配置，并与它链接的 OSQP 版本匹配。WSL 上的 Python 训练与整套 Gazebo 前置环境见 [Python 快速开始](../neupan_python_ros/quickstart.md)。
 
+在仓库根目录执行。`build.sh` 与 `setup_env.sh` 都按脚本自身位置自适应定位源码，无需填写绝对路径：
+
 ```bash
-source /opt/ros/humble/setup.bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
-export NEUPAN_CPP_WORK="$HOME/neupan_burger_ws/cpp"
-mkdir -p "$NEUPAN_CPP_WORK"
-
-colcon --log-base "$NEUPAN_CPP_WORK/log" build \
-  --base-paths "$NEUPAN_ROOT/NeuPANCPP" \
-  --build-base "$NEUPAN_CPP_WORK/build" \
-  --install-base "$NEUPAN_CPP_WORK/install" \
-  --cmake-args -DCMAKE_BUILD_TYPE=Release
-
-source "$NEUPAN_CPP_WORK/install/setup.bash"
+./build.sh                 # 构建 neupan_cpp（及 neupan_python_ros），默认 Release
+source ./setup_env.sh      # 自适应设置 NEUPAN_ROOT / NEUPAN_WORK，并载入 ROS 与安装环境
 ros2 pkg executables neupan_cpp
 
 python3 "$NEUPAN_ROOT/NeuPAN/tools/export_dune_weights.py" \
   "$NEUPAN_ROOT/NeuPAN/models/burger/model_500.pth" \
-  "$NEUPAN_CPP_WORK/burger.bin" \
+  "$NEUPAN_WORK/burger.bin" \
   "$NEUPAN_ROOT/NeuPAN/models/burger/training_config.yaml"
 ```
 
@@ -75,7 +67,8 @@ python3 "$NEUPAN_ROOT/NeuPAN/tools/export_dune_weights.py" \
 训练入口和参数位于 Python 工程，默认执行后会同时得到 `.pth` 和 `.bin`：
 
 ```bash
-cd /home/ros/lib/NeuPANWS/NeuPAN
+source ./setup_env.sh
+cd "$NEUPAN_ROOT/NeuPAN"
 python3 tools/train_dune.py --config config/dune_burger.yaml
 ```
 
@@ -84,8 +77,8 @@ python3 tools/train_dune.py --config config/dune_burger.yaml
 加载新生成的 C++ 权重时使用对应运行配置：
 
 ```bash
-source /opt/ros/humble/setup.bash
-source "$HOME/neupan_burger_ws/cpp/install/setup.bash"
+# 在仓库根目录执行，setup_env.sh 自适应载入 NEUPAN_ROOT 与已安装的工作区
+source ./setup_env.sh
 
 ros2 launch neupan_cpp neupan.launch.py \
   dune_checkpoint:="$HOME/neupan_burger_ws/training/burger/burger.bin" \
@@ -98,7 +91,7 @@ ros2 launch neupan_cpp neupan.launch.py \
 独立构建核心库可以关闭 ROS 适配。CMake 目标是 `neupan_cpp::planner`，入口见 [planner.h](include/planner.h)。障碍点与路径坐标需和传入位姿处在同一平面坐标系。规划器的参考路径进度和热启动属于单个实例，由调用方串行更新。
 
 ```bash
-cmake -S /home/ros/lib/NeuPANWS/NeuPANCPP \
+cmake -S "$NEUPAN_ROOT/NeuPANCPP" \
   -B "$HOME/neupan_burger_ws/cpp/core-build" \
   -DNEUPAN_BUILD_ROS2=OFF -DCMAKE_BUILD_TYPE=Release
 cmake --build "$HOME/neupan_burger_ws/cpp/core-build" -j 2
@@ -149,11 +142,11 @@ ros2 run neupan_cpp astar_global_node --ros-args \
 **C++ NeuPAN 和 RViz 终端**
 
 ```bash
-export NEUPAN_CPP_WORK="$HOME/neupan_burger_ws/cpp"
-source "$NEUPAN_CPP_WORK/install/setup.bash"
+# 在仓库根目录执行，自适应载入 NEUPAN_ROOT 与 NEUPAN_WORK
+source ./setup_env.sh
 
 ros2 launch neupan_cpp neupan.launch.py \
-  dune_checkpoint:="$NEUPAN_CPP_WORK/burger.bin" rviz:=true
+  dune_checkpoint:="$NEUPAN_WORK/burger.bin" rviz:=true
 ```
 
 launch 默认使用安装后的 `config/burger.yaml`，开启仿真时间，并把速度重映射到 `/cmd_vel`。传入 `rviz:=true` 会同时打开预置的 RViz 视图。该 launch 启动控制器和可选的 RViz，Gazebo、SLAM Toolbox 和 A* 由前面的终端启动。切换控制器时先停止原控制节点。

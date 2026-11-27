@@ -248,7 +248,8 @@ The local training entry point reads [config/dune_burger.yaml](config/dune_burge
 Run it from the Python project directory:
 
 ```bash
-cd /home/ros/lib/NeuPANWS/NeuPAN
+# NEUPAN_ROOT points at the repository root (see ../setup_env.sh); from the repo root: export NEUPAN_ROOT=$(pwd)
+cd "$NEUPAN_ROOT/NeuPAN"
 python3 tools/train_dune.py
 ```
 
@@ -260,8 +261,8 @@ The default CPU run uses 10,000 samples and 500 epochs.
 To select another configuration or run directory:
 
 ```bash
-python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/train_dune.py \
-  --config /home/ros/lib/NeuPANWS/NeuPAN/config/dune_burger.yaml \
+python3 "$NEUPAN_ROOT/NeuPAN/tools/train_dune.py" \
+  --config "$NEUPAN_ROOT/NeuPAN/config/dune_burger.yaml" \
   --output-dir "$HOME/neupan_burger_ws/training/burger_run2"
 ```
 

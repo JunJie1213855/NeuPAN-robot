@@ -5,7 +5,7 @@
 ## 保留目录
 
 ```text
-NeuPANWS/
+NeuPAN-robot/                  # 仓库根目录（可位于任意路径）
 ├── README.md
 ├── NeuPAN/                     # Python 原版、仿真示例、训练与导出工具
 │   ├── neupan/
@@ -43,7 +43,7 @@ NeuPANWS/
 训练依赖检查：
 
 ```bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
+export NEUPAN_ROOT=$(pwd)
 source /opt/ros/humble/setup.bash
 
 python3 - <<'PY'
@@ -57,11 +57,23 @@ PY
 
 依赖已安装的本机直接使用上述检查。新训练机可在适用的 Python 环境中执行 `python3 -m pip install -e "$NEUPAN_ROOT/NeuPAN"`，IR-SIM 场景另外安装 `ir-sim`。
 
-把构建和安装输出放到源码树外：
+构建和安装输出放到源码树外。仓库自带自适应脚本 `build.sh`：它按**脚本自身位置**推导源码根目录，仓库 clone 到哪里都能直接运行，命令里无需写任何绝对路径。
 
 ```bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
-export NEUPAN_WORK="$HOME/neupan_burger_ws/retained"
+cd /任意路径/NeuPAN-robot      # 仓库根目录
+./build.sh                     # 构建 neupan_cpp 与 neupan_python_ros
+source neupan_burger_ws/retained/install/setup.bash
+ros2 pkg executables neupan_cpp
+ros2 pkg executables neupan_python_ros
+```
+
+`./build.sh --clean` 会先清空上次的构建/安装产物；`NEUPAN_WORK=/some/dir ./build.sh` 可把输出放到别处；`ROS_DISTRO=foxy ./build.sh` 可覆盖 ROS 发行版（默认 `humble`）。
+
+需要手动展开等价的 colcon 命令时，在仓库根目录执行：
+
+```bash
+export NEUPAN_ROOT=$(pwd)
+export NEUPAN_WORK="$NEUPAN_ROOT/neupan_burger_ws/retained"
 mkdir -p "$NEUPAN_WORK"
 source /opt/ros/humble/setup.bash
 
@@ -71,8 +83,6 @@ colcon --log-base "$NEUPAN_WORK/log" build \
   --install-base "$NEUPAN_WORK/install" \
   --cmake-args -DCMAKE_BUILD_TYPE=Release
 source "$NEUPAN_WORK/install/setup.bash"
-ros2 pkg executables neupan_cpp
-ros2 pkg executables neupan_python_ros
 ```
 
 部署机只需构建 `NeuPANCPP`。该工程内已有 A* 示例节点，C++ 部署运行加载 `.bin` 权重。
@@ -84,15 +94,17 @@ Burger 采用以 `base_footprint` 为原点的 `0.22 × 0.20 m` 矩形近似。�
 训练入口为 [train_dune.py](NeuPAN/tools/train_dune.py)，参数集中在 [dune_burger.yaml](NeuPAN/config/dune_burger.yaml)。默认读取 Burger 的车体配置，在 CPU 上采样 10,000 个点并训练 500 轮，完成后自动导出 C++ 使用的 `.bin`。
 
 ```bash
-cd /home/ros/lib/NeuPANWS/NeuPAN
+# NEUPAN_ROOT 由 setup_env.sh 自适应设置；也可在仓库根执行 export NEUPAN_ROOT=$(pwd)
+source ./setup_env.sh
+cd "$NEUPAN_ROOT/NeuPAN"
 python3 tools/train_dune.py
 ```
 
 可以显式选择 YAML 和输出目录：
 
 ```bash
-python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/train_dune.py \
-  --config /home/ros/lib/NeuPANWS/NeuPAN/config/dune_burger.yaml \
+python3 "$NEUPAN_ROOT/NeuPAN/tools/train_dune.py" \
+  --config "$NEUPAN_ROOT/NeuPAN/config/dune_burger.yaml" \
   --output-dir "$HOME/neupan_burger_ws/training/burger_run2"
 ```
 
@@ -126,7 +138,7 @@ YAML 中的相对路径以该 YAML 的目录为基准。命令行 `--output-dir`
 更换机器人时，复制训练 YAML，修改 `robot_config` 指向新车体配置，并设置新的输出目录。完整流程仍由同一个脚本执行。已有模型需要单独导出时，可运行：
 
 ```bash
-python3 /home/ros/lib/NeuPANWS/NeuPAN/tools/export_dune_weights.py \
+python3 "$NEUPAN_ROOT/NeuPAN/tools/export_dune_weights.py" \
   "$HOME/neupan_burger_ws/training/burger/model_500.pth" \
   "$HOME/neupan_burger_ws/training/burger/burger.bin" \
   "$HOME/neupan_burger_ws/training/burger/training_config.yaml"
@@ -139,10 +151,9 @@ DUNE 学习车体几何相关的系数。修改外形后应重新训练。导出
 每个终端先设置相同的 ROS 域和通信环境：
 
 ```bash
-source /opt/ros/humble/setup.bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
-export NEUPAN_WORK="$HOME/neupan_burger_ws/retained"
-source "$NEUPAN_WORK/install/setup.bash"
+# 在每个终端先进入仓库根，再载入环境（脚本自适应定位 NEUPAN_ROOT 与工作区）
+cd /任意路径/NeuPAN-robot
+source ./setup_env.sh
 export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export CYCLONEDDS_URI='<CycloneDDS><Domain><General><MaxMessageSize>1024B</MaxMessageSize><FragmentSize>512B</FragmentSize></General></Domain></CycloneDDS>'

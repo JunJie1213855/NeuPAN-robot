@@ -5,6 +5,8 @@
 /install/
 /log/
 /logs/
+# 本地构建/安装工作区（build.sh 默认输出到此处）
+/neupan_burger_ws/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake

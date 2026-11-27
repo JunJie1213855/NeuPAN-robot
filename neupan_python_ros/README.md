@@ -7,7 +7,8 @@ Python 算法源码在同级 `NeuPAN/`，已训练的 Burger 模型为 `NeuPAN/m
 在加载 ROS 2 和工作空间安装环境后运行：
 
 ```bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
+# 在仓库根目录执行：source ./setup_env.sh；本目录执行则 source ../setup_env.sh
+source ../setup_env.sh
 ros2 run neupan_python_ros neupan_node --ros-args \
   -p use_sim_time:=true \
   -p config_file:="$NEUPAN_ROOT/neupan_python_ros/config/burger.yaml" \
@@ -26,7 +27,8 @@ A* 位于 `NeuPANCPP/ros/astar_global_node.cc`，可以通过 `ros2 run neupan_c
 训练脚本为 [train_dune.py](../NeuPAN/tools/train_dune.py)，训练参数为 [dune_burger.yaml](../NeuPAN/config/dune_burger.yaml)。默认命令执行 CPU 训练和最终模型导出：
 
 ```bash
-cd /home/ros/lib/NeuPANWS/NeuPAN
+source ../setup_env.sh      # 自适应设置 NEUPAN_ROOT（在仓库根则 source ./setup_env.sh）
+cd "$NEUPAN_ROOT/NeuPAN"
 python3 tools/train_dune.py
 ```
 

@@ -18,12 +18,13 @@ Gazebo ── /scan ────────────────────
 
 ## 1. 检查依赖和项目目录
 
-以下所有命令都在 **WSL Ubuntu 22.04 的 Bash** 中执行。假定三个源码目录位于 `/home/ros/lib/NeuPANWS`。
+以下所有命令都在 **WSL Ubuntu 22.04 的 Bash** 中执行。三个源码目录 `NeuPAN/`、`NeuPANCPP/`、`neupan_python_ros/` 位于同一仓库根目录，下文用仓库自带的 `setup_env.sh` 或 `$NEUPAN_ROOT` 自适应定位，无需填写绝对路径。
 
 ```bash
 source /opt/ros/humble/setup.bash
+export NEUPAN_ROOT=/任意路径/NeuPAN-robot    # 换成你的仓库根目录
 
-ls -d /home/ros/lib/NeuPANWS/{NeuPAN,NeuPANCPP,neupan_python_ros}
+ls -d "$NEUPAN_ROOT"/{NeuPAN,NeuPANCPP,neupan_python_ros}
 command -v cmake colcon python3
 ros2 pkg prefix turtlebot3_gazebo
 ros2 pkg prefix slam_toolbox
@@ -56,7 +57,7 @@ sudo apt install build-essential cmake python3-colcon-common-extensions python3-
 
 # 只有 Python 检查失败时才需要安装对应依赖
 python3 -m pip install --user 'numpy<2' 'cvxpylayers==0.1.9' \
-  -e /home/ros/lib/NeuPANWS/NeuPAN
+  -e "$NEUPAN_ROOT/NeuPAN"
 ```
 
 ## 2. 配置机器人和公共环境
@@ -69,7 +70,7 @@ cd "$HOME/neupan_burger_ws/quickstart"
 
 cat > env.bash <<'BASH'
 source /opt/ros/humble/setup.bash
-export NEUPAN_ROOT=/home/ros/lib/NeuPANWS
+export NEUPAN_ROOT=/任意路径/NeuPAN-robot    # 换成你的仓库根目录
 export NEUPAN_WORK="$HOME/neupan_burger_ws/quickstart"
 export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
