@@ -1,0 +1,60 @@
+# ROS 2 / CMake build outputs
+/build/
+/build-*/
+/cmake-build-*/
+/install/
+/log/
+/logs/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+*.pdb
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.coverage
+.coverage.*
+htmlcov/
+
+# Runtime and profiling output
+*.log
+*.pid
+*.prof
+*.gcda
+*.gcno
+*.gcov
+core
+core.[0-9]*
+
+# Editors and OS metadata
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep published model artifacts and the archived training record.
+# .pth, .bin, YAML, launch and RViz files are intentionally trackable.
+!**/models/**/training.log

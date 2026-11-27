@@ -1,0 +1,66 @@
+(CVXPY) Nov 26 07:20:25 PM: Encountered unexpected exception importing solver CUCLARABEL:
+ImportError("\n================================================================\nFailed to import CuPy.\n\nIf you installed CuPy via wheels (cupy-cudaXXX or cupy-rocm-X-X), make sure that the package matches with the version of CUDA or ROCm installed.\n\nOn Linux, you may need to set LD_LIBRARY_PATH environment variable depending on how you installed CUDA/ROCm.\nOn Windows, try setting CUDA_PATH environment variable.\n\nCheck the Installation Guide for details:\n  https://docs.cupy.dev/en/latest/install.html\n\nOriginal error:\n  ImportError: numpy.core.multiarray failed to import (auto-generated because you didn't call 'numpy.import_array()' after cimporting numpy; use '<void>numpy._import_array' to disable if you are certain you don't need it).\n================================================================\n")
+data_size: 10000, data_range: [-3.5, -3.5, 3.5, 3.5], batch_size: 256, epoch: 500, valid_freq: 100, save_freq: 100, lr: 5e-05, lr_decay: 0.5, decay_freq: 1500, robot_G: tensor([[ 0.0000, -0.2200],
+        [ 0.2000, -0.0000],
+        [ 0.0000,  0.2200],
+        [-0.2000, -0.0000]]), robot_h: tensor([[0.0220],
+        [0.0220],
+        [0.0220],
+        [0.0220]])
+dataset generating start ...
+dataset training start ...
+Epoch 0/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          5.57e+00   | Validate Mu Loss:            5.45e+00
+  Distance Loss:    7.31e+00   | Validate Distance Loss:      7.25e+00
+  Fa Loss:          4.90e-01   | Validate Fa Loss:            4.81e-01
+  Fb Loss:          3.30e+00   | Validate Fb Loss:            3.77e+00
+
+save model at epoch 0
+Epoch 100/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          7.95e-02   | Validate Mu Loss:            8.30e-02
+  Distance Loss:    3.41e-02   | Validate Distance Loss:      3.54e-02
+  Fa Loss:          3.52e-03   | Validate Fa Loss:            3.49e-03
+  Fb Loss:          1.98e-02   | Validate Fb Loss:            2.34e-02
+
+save model at epoch 100
+Epoch 200/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          5.10e-03   | Validate Mu Loss:            5.10e-03
+  Distance Loss:    3.33e-04   | Validate Distance Loss:      3.48e-04
+  Fa Loss:          3.94e-04   | Validate Fa Loss:            3.86e-04
+  Fb Loss:          5.34e-04   | Validate Fb Loss:            5.14e-04
+
+save model at epoch 200
+Epoch 300/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          1.27e-03   | Validate Mu Loss:            1.75e-03
+  Distance Loss:    3.35e-05   | Validate Distance Loss:      3.53e-05
+  Fa Loss:          1.11e-04   | Validate Fa Loss:            1.59e-04
+  Fb Loss:          1.23e-04   | Validate Fb Loss:            2.08e-04
+
+save model at epoch 300
+Epoch 400/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          4.08e-04   | Validate Mu Loss:            1.01e-03
+  Distance Loss:    1.41e-05   | Validate Distance Loss:      1.40e-05
+  Fa Loss:          3.60e-05   | Validate Fa Loss:            9.30e-05
+  Fb Loss:          4.58e-05   | Validate Fb Loss:            3.71e-05
+
+save model at epoch 400
+Epoch 500/500, learning rate 5e-05 
+---------------------------------
+Losses:
+  Mu Loss:          2.32e-04   | Validate Mu Loss:            7.51e-04
+  Distance Loss:    9.48e-06   | Validate Distance Loss:      9.24e-06
+  Fa Loss:          2.05e-05   | Validate Fa Loss:            6.95e-05
+  Fb Loss:          3.13e-05   | Validate Fb Loss:            3.35e-05
+
+save model at epoch 500
+Training... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00finish train, the model is saved in weights/model_500.pth

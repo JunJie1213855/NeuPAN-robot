@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>neupan_cpp</name>
+  <version>0.1.0</version>
+  <description>NeuPAN C++ planner with a small DUNE inference runtime and ROS 2 adapter.</description>
+  <maintainer email="ros@localhost.localdomain">ROS workspace maintainer</maintainer>
+  <license>GPL-3.0-or-later</license>
+  <url type="repository">https://github.com/hanruihua/NeuPAN</url>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>eigen</depend>
+  <depend>yaml-cpp</depend>
+  <depend>abseil_cpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

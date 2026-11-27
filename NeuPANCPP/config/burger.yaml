@@ -1,0 +1,34 @@
+# 设备
+device: cpu
+receding: 15
+step_time: 0.1
+ref_speed: 0.15
+collision_threshold: 0.025
+
+# 机器人尺寸，动力学
+robot:
+  kinematics: diff
+  length: 0.22
+  width: 0.20
+  max_speed: [0.22, 1.5]
+  max_acce: [0.5, 2.0]
+
+# 路径
+ipath:
+  curve_style: line
+  projected_reference: true
+  arrive_threshold: 0.10
+  close_threshold: 0.04
+  ind_range: 30
+
+# pan 迭代
+pan:
+  iter_num: 2
+  dune_max_num: 100
+  nrmp_max_num: 10
+
+# 调整
+adjust:
+  d_min: 0.03
+  d_max: 0.18
+  ro_obs: 10.0
